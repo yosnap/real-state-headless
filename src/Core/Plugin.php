@@ -28,6 +28,7 @@ use RealStateHeadless\Api\Router;
 use RealStateHeadless\Api\SearchCache;
 use RealStateHeadless\Api\SwaggerUi;
 use RealStateHeadless\Installer\InstallerPage;
+use RealStateHeadless\Backup\BackupPage;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -76,6 +77,7 @@ class Plugin {
 		( new SwaggerUi() )->register();
 
 		( new InstallerPage() )->register();
+		( new BackupPage() )->register();
 	}
 
 	/**

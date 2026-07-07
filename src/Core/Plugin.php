@@ -27,12 +27,19 @@ class Plugin {
 	private function __construct() {}
 
 	public function boot(): void {
-		load_plugin_textdomain( RSH_TEXT_DOMAIN, false, dirname( plugin_basename( RSH_FILE ) ) . '/languages' );
-
+		add_action( 'init', array( $this, 'load_textdomain' ) );
 		add_action( 'init', array( $this, 'maybe_flush_rewrites' ), 20 );
 
 		( new AdminMenu() )->register();
 		( new Assets() )->register();
+	}
+
+	/**
+	 * Loaded on `init` (not `plugins_loaded`) to avoid the WP 6.7+
+	 * `_doing_it_wrong()` notice for translations triggered too early.
+	 */
+	public function load_textdomain(): void {
+		load_plugin_textdomain( RSH_TEXT_DOMAIN, false, dirname( plugin_basename( RSH_FILE ) ) . '/languages' );
 	}
 
 	/**

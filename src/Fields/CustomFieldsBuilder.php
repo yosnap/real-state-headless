@@ -121,6 +121,7 @@ class CustomFieldsBuilder {
 		);
 
 		update_option( self::OPTION_KEY, array_values( $definitions ) );
+		do_action( 'rsh_field_definitions_updated' );
 
 		wp_send_json_success( array( 'definitions' => self::get_definitions() ) );
 	}
@@ -138,6 +139,7 @@ class CustomFieldsBuilder {
 		unset( $definitions[ $key ] );
 
 		update_option( self::OPTION_KEY, array_values( $definitions ) );
+		do_action( 'rsh_field_definitions_updated' );
 
 		wp_send_json_success( array( 'definitions' => self::get_definitions() ) );
 	}

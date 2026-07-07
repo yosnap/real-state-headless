@@ -63,6 +63,17 @@ class PredefinedFields {
 		}
 	}
 
+	/**
+	 * Precise coordinates are sensitive: `register_post_meta`'s
+	 * `auth_callback` only gates REST *writes*, never reads, so any meta
+	 * with `show_in_rest` truthy is visible on the native, unauthenticated
+	 * `/wp/v2/rsh_property` endpoint regardless of `Api\FieldFilter`
+	 * (which only applies inside the custom `inmo/v1` controllers). These
+	 * two keys are kept out of `show_in_rest` entirely; every other
+	 * predefined/dynamic field stays REST-visible per F2's contract.
+	 */
+	private const REST_HIDDEN_KEYS = array( 'lat', 'lng' );
+
 	private function register_field( string $key, array $definition ): void {
 		$type    = $definition['type'];
 		$choices = $definition['choices'] ?? array();
@@ -73,14 +84,7 @@ class PredefinedFields {
 			array(
 				'single'            => true,
 				'type'              => FieldSanitizer::rest_type( $type ),
-				'show_in_rest'      => 'gallery' === $type
-					? array(
-						'schema' => array(
-							'type'  => 'array',
-							'items' => array( 'type' => 'integer' ),
-						),
-					)
-					: true,
+				'show_in_rest'      => self::show_in_rest_schema( $key, $type ),
 				'sanitize_callback' => static function ( $value ) use ( $type, $choices ) {
 					return FieldSanitizer::sanitize( $type, $value, $choices );
 				},
@@ -89,6 +93,26 @@ class PredefinedFields {
 				},
 			)
 		);
+	}
+
+	/**
+	 * @return bool|array<string,mixed>
+	 */
+	private static function show_in_rest_schema( string $key, string $type ) {
+		if ( in_array( $key, self::REST_HIDDEN_KEYS, true ) ) {
+			return false;
+		}
+
+		if ( 'gallery' === $type ) {
+			return array(
+				'schema' => array(
+					'type'  => 'array',
+					'items' => array( 'type' => 'integer' ),
+				),
+			);
+		}
+
+		return true;
 	}
 
 	public static function meta_key( string $key ): string {

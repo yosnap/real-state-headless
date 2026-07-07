@@ -21,6 +21,12 @@ use RealStateHeadless\Agents\Panel;
 use RealStateHeadless\Leads\LeadPostType;
 use RealStateHeadless\Leads\LeadForm;
 use RealStateHeadless\Leads\LeadHandler;
+use RealStateHeadless\Admin\ApiKeysPage;
+use RealStateHeadless\Api\Auth;
+use RealStateHeadless\Api\RateLimiter;
+use RealStateHeadless\Api\Router;
+use RealStateHeadless\Api\SearchCache;
+use RealStateHeadless\Api\SwaggerUi;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -60,6 +66,13 @@ class Plugin {
 		( new LeadPostType() )->register();
 		( new LeadForm() )->register();
 		( new LeadHandler() )->register();
+
+		( new ApiKeysPage() )->register();
+		( new Auth() )->register();
+		( new RateLimiter() )->register();
+		( new Router() )->register();
+		( new SearchCache() )->register();
+		( new SwaggerUi() )->register();
 	}
 
 	/**

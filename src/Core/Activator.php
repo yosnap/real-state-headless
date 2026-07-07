@@ -10,6 +10,7 @@
 namespace RealStateHeadless\Core;
 
 use RealStateHeadless\Agents\Role;
+use RealStateHeadless\Api\KeyTable;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,5 +20,6 @@ class Activator {
 		add_option( 'rsh_version', RSH_VERSION );
 		update_option( 'rsh_flush_rewrites', '1' );
 		Role::add_role();
+		KeyTable::maybe_create();
 	}
 }

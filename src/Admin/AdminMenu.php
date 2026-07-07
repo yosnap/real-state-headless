@@ -36,7 +36,7 @@ class AdminMenu {
 			__( 'Fundación del plugin', 'real-state-headless' )               => true,
 			__( 'Arquitectura de datos + Fields Builder', 'real-state-headless' ) => true,
 			__( 'Agentes, Leads y comunicación', 'real-state-headless' )       => true,
-			__( 'API Headless', 'real-state-headless' )                       => false,
+			__( 'API Headless', 'real-state-headless' )                       => true,
 			__( 'Instalador de datos demo', 'real-state-headless' )           => false,
 			__( 'Backup / Restore', 'real-state-headless' )                   => false,
 		);

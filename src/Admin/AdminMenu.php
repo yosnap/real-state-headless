@@ -38,7 +38,7 @@ class AdminMenu {
 			__( 'Agentes, Leads y comunicación', 'real-state-headless' )       => true,
 			__( 'API Headless', 'real-state-headless' )                       => true,
 			__( 'Instalador de datos demo', 'real-state-headless' )           => true,
-			__( 'Backup / Restore', 'real-state-headless' )                   => false,
+			__( 'Backup / Restore', 'real-state-headless' )                   => true,
 		);
 		?>
 		<div class="wrap rsh-status-page">

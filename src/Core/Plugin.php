@@ -9,6 +9,13 @@ namespace RealStateHeadless\Core;
 
 use RealStateHeadless\Admin\AdminMenu;
 use RealStateHeadless\Support\Assets;
+use RealStateHeadless\PostTypes\Properties;
+use RealStateHeadless\PostTypes\Agents;
+use RealStateHeadless\PostTypes\Reviews;
+use RealStateHeadless\Taxonomies\Registrar;
+use RealStateHeadless\Fields\PredefinedFields;
+use RealStateHeadless\Fields\MetaBoxRenderer;
+use RealStateHeadless\Fields\CustomFieldsBuilder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -32,6 +39,15 @@ class Plugin {
 
 		( new AdminMenu() )->register();
 		( new Assets() )->register();
+
+		( new Properties() )->register();
+		( new Agents() )->register();
+		( new Reviews() )->register();
+		( new Registrar() )->register();
+
+		( new PredefinedFields() )->register();
+		( new MetaBoxRenderer() )->register();
+		( new CustomFieldsBuilder() )->register();
 	}
 
 	/**

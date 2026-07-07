@@ -4,7 +4,7 @@
  * Plugin URI:        https://sn4p.dev
  * Description:       CMS headless inmobiliario en WP puro (sin ACF ni terceros): CPTs, campos dinámicos, API REST con keys/OpenAPI, leads, instalador demo y backup.
  * Version:           0.1.0
- * Requires at least: 6.0
+ * Requires at least: 6.5
  * Requires PHP:      8.0
  * Author:            sn4p.dev
  * Author URI:        https://sn4p.dev

@@ -16,6 +16,11 @@ use RealStateHeadless\Taxonomies\Registrar;
 use RealStateHeadless\Fields\PredefinedFields;
 use RealStateHeadless\Fields\MetaBoxRenderer;
 use RealStateHeadless\Fields\CustomFieldsBuilder;
+use RealStateHeadless\Agents\Assignment;
+use RealStateHeadless\Agents\Panel;
+use RealStateHeadless\Leads\LeadPostType;
+use RealStateHeadless\Leads\LeadForm;
+use RealStateHeadless\Leads\LeadHandler;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -48,6 +53,13 @@ class Plugin {
 		( new PredefinedFields() )->register();
 		( new MetaBoxRenderer() )->register();
 		( new CustomFieldsBuilder() )->register();
+
+		( new Assignment() )->register();
+		( new Panel() )->register();
+
+		( new LeadPostType() )->register();
+		( new LeadForm() )->register();
+		( new LeadHandler() )->register();
 	}
 
 	/**

@@ -29,7 +29,7 @@ class Exporter {
 			}
 		}
 
-		return array(
+		$dataset = array(
 			'version'     => '1.0',
 			'exported_at' => current_time( 'mysql', true ),
 			'posts'       => $posts,
@@ -37,6 +37,15 @@ class Exporter {
 				'rsh_field_definitions' => get_option( 'rsh_field_definitions', array() ),
 			),
 		);
+
+		/**
+		 * Filters the full export dataset before it is written to disk.
+		 * NEVER add secrets here — the resulting file is downloadable by
+		 * any `manage_options` user and may be shared/restored elsewhere.
+		 *
+		 * @param array<string,mixed> $dataset
+		 */
+		return apply_filters( 'rsh_export_data', $dataset );
 	}
 
 	/**

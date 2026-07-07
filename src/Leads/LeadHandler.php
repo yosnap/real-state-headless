@@ -46,6 +46,15 @@ class LeadHandler {
 		$agent_ids = $property_id > 0 ? get_post_meta( $property_id, Assignment::META_IDS, true ) : array();
 		$agent_ids = is_array( $agent_ids ) ? array_map( 'absint', $agent_ids ) : array();
 
+		/**
+		 * Fires right before a lead is inserted. A callback can, for
+		 * example, reject obvious spam by calling `wp_send_json_error()`
+		 * and `exit` itself (this action does not stop the default flow).
+		 *
+		 * @param array{name:string,email:string,phone:string,message:string,property_id:int} $lead
+		 */
+		do_action( 'rsh_before_lead_saved', compact( 'name', 'email', 'phone', 'message', 'property_id' ) );
+
 		$lead_id = wp_insert_post(
 			array(
 				'post_type'   => LeadPostType::POST_TYPE,
@@ -73,6 +82,16 @@ class LeadHandler {
 
 		$sent = ( new Mailer() )->notify( $lead_id, $agent_ids );
 		update_post_meta( $lead_id, 'rsh_mail_sent', $sent ? '1' : '0' );
+
+		/**
+		 * Fires after a lead has been saved and its notification email
+		 * attempted (regardless of delivery success — check `rsh_mail_sent`
+		 * post meta for that).
+		 *
+		 * @param int   $lead_id
+		 * @param int[] $agent_ids
+		 */
+		do_action( 'rsh_after_lead_saved', $lead_id, $agent_ids );
 
 		wp_send_json_success( array( 'message' => __( '¡Gracias! Te contactaremos pronto.', 'real-state-headless' ) ) );
 	}

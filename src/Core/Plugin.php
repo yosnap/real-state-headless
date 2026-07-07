@@ -27,6 +27,7 @@ use RealStateHeadless\Api\RateLimiter;
 use RealStateHeadless\Api\Router;
 use RealStateHeadless\Api\SearchCache;
 use RealStateHeadless\Api\SwaggerUi;
+use RealStateHeadless\Installer\InstallerPage;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -73,6 +74,8 @@ class Plugin {
 		( new Router() )->register();
 		( new SearchCache() )->register();
 		( new SwaggerUi() )->register();
+
+		( new InstallerPage() )->register();
 	}
 
 	/**

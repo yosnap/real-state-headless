@@ -1,0 +1,25 @@
+#rsh-installer-progress-bar {
+	background: #f0f0f1;
+	border-radius: 4px;
+	height: 20px;
+	overflow: hidden;
+	margin-bottom: 1rem;
+}
+
+#rsh-installer-progress-bar span {
+	display: block;
+	height: 100%;
+	width: 0;
+	background: #2271b1;
+	transition: width 0.3s ease;
+}
+
+#rsh-installer-log {
+	background: #1e1e1e;
+	color: #d0d0d0;
+	padding: 1rem;
+	max-height: 300px;
+	overflow-y: auto;
+	white-space: pre-wrap;
+	border-radius: 6px;
+}

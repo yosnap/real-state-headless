@@ -1,0 +1,50 @@
+<?php
+/**
+ * Plugin orchestrator singleton. Wires submodules on plugins_loaded.
+ *
+ * @package RealStateHeadless
+ */
+
+namespace RealStateHeadless\Core;
+
+use RealStateHeadless\Admin\AdminMenu;
+use RealStateHeadless\Support\Assets;
+
+defined( 'ABSPATH' ) || exit;
+
+class Plugin {
+
+	private static ?Plugin $instance = null;
+
+	public static function instance(): Plugin {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+
+		return self::$instance;
+	}
+
+	private function __construct() {}
+
+	public function boot(): void {
+		load_plugin_textdomain( RSH_TEXT_DOMAIN, false, dirname( plugin_basename( RSH_FILE ) ) . '/languages' );
+
+		add_action( 'init', array( $this, 'maybe_flush_rewrites' ), 20 );
+
+		( new AdminMenu() )->register();
+		( new Assets() )->register();
+	}
+
+	/**
+	 * Idempotent flush triggered by Activator. Runs after CPTs/taxonomies
+	 * (added in later phases) have registered on `init` at the default priority.
+	 */
+	public function maybe_flush_rewrites(): void {
+		if ( ! get_option( 'rsh_flush_rewrites' ) ) {
+			return;
+		}
+
+		flush_rewrite_rules();
+		delete_option( 'rsh_flush_rewrites' );
+	}
+}

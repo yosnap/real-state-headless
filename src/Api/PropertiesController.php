@@ -85,6 +85,14 @@ class PropertiesController {
 			$meta[ $meta_key ] = get_post_meta( $post_id, $meta_key, true );
 		}
 
-		return $meta;
+		/**
+		 * Filters a property's raw field set before `Api\FieldFilter`
+		 * applies visibility rules — lets integrations inject computed or
+		 * third-party field values into the `inmo/v1` response.
+		 *
+		 * @param array<string,mixed> $meta
+		 * @param int                 $post_id
+		 */
+		return apply_filters( 'rsh_property_fields', $meta, $post_id );
 	}
 }

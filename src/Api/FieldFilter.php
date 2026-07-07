@@ -25,6 +25,14 @@ class FieldFilter {
 			unset( $meta['rsh_lat'], $meta['rsh_lng'] );
 		}
 
-		return $meta;
+		/**
+		 * Filters the final field set returned by `inmo/v1` after the
+		 * built-in default-deny rules above. A callback receiving a
+		 * `null` `$key` is looking at an anonymous (keyless) request.
+		 *
+		 * @param array<string,mixed>      $meta
+		 * @param array<string,mixed>|null $key
+		 */
+		return apply_filters( 'rsh_api_field_permissions', $meta, $key );
 	}
 }

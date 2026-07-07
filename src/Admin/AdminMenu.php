@@ -11,8 +11,12 @@ defined( 'ABSPATH' ) || exit;
 
 class AdminMenu {
 
+	private const UNINSTALL_NONCE_ACTION = 'rsh_save_uninstall_pref';
+	private const UNINSTALL_NONCE_NAME   = 'rsh_uninstall_pref_nonce';
+
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
+		add_action( 'admin_init', array( $this, 'maybe_save_uninstall_preference' ) );
 	}
 
 	public function add_menu(): void {
@@ -61,7 +65,32 @@ class AdminMenu {
 					</li>
 				<?php endforeach; ?>
 			</ul>
+
+			<h2><?php esc_html_e( 'Desinstalación', 'real-state-headless' ); ?></h2>
+			<form method="post">
+				<?php wp_nonce_field( self::UNINSTALL_NONCE_ACTION, self::UNINSTALL_NONCE_NAME ); ?>
+				<label>
+					<input type="checkbox" name="rsh_delete_on_uninstall" value="1" <?php checked( get_option( 'rsh_delete_on_uninstall' ), '1' ); ?> />
+					<?php esc_html_e( 'Borrar todos los datos del plugin (inmuebles, agentes, reseñas, leads, opciones, API keys) al desinstalarlo. Las cuentas de usuario NUNCA se borran.', 'real-state-headless' ); ?>
+				</label>
+				<p><button type="submit" name="rsh_save_uninstall_pref" class="button"><?php esc_html_e( 'Guardar', 'real-state-headless' ); ?></button></p>
+			</form>
 		</div>
 		<?php
+	}
+
+	public function maybe_save_uninstall_preference(): void {
+		if ( ! isset( $_POST['rsh_save_uninstall_pref'] ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		if (
+			! isset( $_POST[ self::UNINSTALL_NONCE_NAME ] )
+			|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST[ self::UNINSTALL_NONCE_NAME ] ) ), self::UNINSTALL_NONCE_ACTION )
+		) {
+			return;
+		}
+
+		update_option( 'rsh_delete_on_uninstall', ! empty( $_POST['rsh_delete_on_uninstall'] ) ? '1' : '0' );
 	}
 }

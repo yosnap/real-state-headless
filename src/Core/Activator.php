@@ -9,6 +9,8 @@
 
 namespace RealStateHeadless\Core;
 
+use RealStateHeadless\Agents\Role;
+
 defined( 'ABSPATH' ) || exit;
 
 class Activator {
@@ -16,5 +18,6 @@ class Activator {
 	public static function activate(): void {
 		add_option( 'rsh_version', RSH_VERSION );
 		update_option( 'rsh_flush_rewrites', '1' );
+		Role::add_role();
 	}
 }

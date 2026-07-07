@@ -35,7 +35,7 @@ class AdminMenu {
 		$modules = array(
 			__( 'Fundación del plugin', 'real-state-headless' )               => true,
 			__( 'Arquitectura de datos + Fields Builder', 'real-state-headless' ) => true,
-			__( 'Agentes, Leads y comunicación', 'real-state-headless' )       => false,
+			__( 'Agentes, Leads y comunicación', 'real-state-headless' )       => true,
 			__( 'API Headless', 'real-state-headless' )                       => false,
 			__( 'Instalador de datos demo', 'real-state-headless' )           => false,
 			__( 'Backup / Restore', 'real-state-headless' )                   => false,

@@ -49,6 +49,7 @@ class Plugin {
 	public function boot(): void {
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 		add_action( 'init', array( $this, 'maybe_flush_rewrites' ), 20 );
+		add_action( 'init', array( $this, 'maybe_sync_version' ) );
 
 		( new AdminMenu() )->register();
 		( new Assets() )->register();
@@ -99,5 +100,18 @@ class Plugin {
 
 		flush_rewrite_rules();
 		delete_option( 'rsh_flush_rewrites' );
+	}
+
+	/**
+	 * `Activator::activate()` uses `add_option()`, which is a no-op on
+	 * every activation after the first — the `rsh_version` option was
+	 * getting permanently stuck at whatever version was live during the
+	 * plugin's very first activation. Syncing it here instead keeps it
+	 * accurate across plugin updates without requiring a reactivation.
+	 */
+	public function maybe_sync_version(): void {
+		if ( get_option( 'rsh_version' ) !== RSH_VERSION ) {
+			update_option( 'rsh_version', RSH_VERSION );
+		}
 	}
 }

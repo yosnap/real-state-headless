@@ -50,6 +50,7 @@ class Plugin {
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 		add_action( 'init', array( $this, 'maybe_flush_rewrites' ), 20 );
 		add_action( 'init', array( $this, 'maybe_sync_version' ) );
+		add_action( 'init', array( $this, 'maybe_grant_lead_capability' ) );
 
 		( new AdminMenu() )->register();
 		( new Assets() )->register();
@@ -112,6 +113,23 @@ class Plugin {
 	public function maybe_sync_version(): void {
 		if ( get_option( 'rsh_version' ) !== RSH_VERSION ) {
 			update_option( 'rsh_version', RSH_VERSION );
+		}
+	}
+
+	/**
+	 * Self-heals sites that activated before `LeadPostType::MANAGE_CAP`
+	 * existed (`Activator::activate()` only grants it on a fresh
+	 * activation, which already-active installs never re-run).
+	 */
+	public function maybe_grant_lead_capability(): void {
+		$admin = get_role( 'administrator' );
+		if ( ! $admin ) {
+			return;
+		}
+		foreach ( LeadPostType::PRIMITIVE_CAPS as $cap ) {
+			if ( ! $admin->has_cap( $cap ) ) {
+				$admin->add_cap( $cap );
+			}
 		}
 	}
 }

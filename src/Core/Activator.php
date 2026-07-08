@@ -11,6 +11,7 @@ namespace RealStateHeadless\Core;
 
 use RealStateHeadless\Agents\Role;
 use RealStateHeadless\Api\KeyTable;
+use RealStateHeadless\Leads\LeadPostType;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,5 +22,14 @@ class Activator {
 		update_option( 'rsh_flush_rewrites', '1' );
 		Role::add_role();
 		KeyTable::maybe_create();
+
+		$admin = get_role( 'administrator' );
+		if ( $admin ) {
+			foreach ( LeadPostType::PRIMITIVE_CAPS as $cap ) {
+				if ( ! $admin->has_cap( $cap ) ) {
+					$admin->add_cap( $cap );
+				}
+			}
+		}
 	}
 }

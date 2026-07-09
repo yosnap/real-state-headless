@@ -238,12 +238,33 @@ class Importer {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 
-		// media_sideload_image() rejects URLs that carry the image format in
-		// the query string instead of the path (Unsplash-style CDN URLs) —
-		// it can't detect a file extension and fails with "Invalid image
-		// URL". Downloading first and handing media_handle_sideload() an
-		// explicit filename sidesteps that extension detection entirely.
-		$tmp_file = download_url( $url );
+		// Re-importing your own export references this same site's own
+		// media URLs — many local/staging setups (this one included) serve
+		// their own domain over a self-signed HTTPS cert, which WP's HTTP
+		// API refuses by default even for a same-site request. Relaxing
+		// sslverify is safe ONLY for requests that are themselves same-site
+		// — the filter re-checks the actual request URL (not just the
+		// original $url) on every call, so a same-site URL that redirects
+		// to a third-party host mid-download does NOT inherit the bypass.
+		$ssl_verify_filter = static function ( $ssl_verify, $request_url ) {
+			return self::is_same_site_host( (string) $request_url ) ? false : $ssl_verify;
+		};
+
+		if ( self::is_same_site_host( $url ) ) {
+			add_filter( 'https_ssl_verify', $ssl_verify_filter, 10, 2 );
+		}
+
+		try {
+			// media_sideload_image() rejects URLs that carry the image
+			// format in the query string instead of the path
+			// (Unsplash-style CDN URLs) — it can't detect a file extension
+			// and fails with "Invalid image URL". Downloading first and
+			// handing media_handle_sideload() an explicit filename
+			// sidesteps that extension detection entirely.
+			$tmp_file = download_url( $url );
+		} finally {
+			remove_filter( 'https_ssl_verify', $ssl_verify_filter, 10 );
+		}
 
 		if ( is_wp_error( $tmp_file ) ) {
 			return null;
@@ -274,6 +295,15 @@ class Importer {
 	 * (Residual risk: a DNS-rebinding attack between this check and the
 	 * actual fetch is not covered — accepted here since restoring already
 	 * requires `manage_options`, i.e. an existing site administrator.)
+	 *
+	 * The site's OWN host is always allowed regardless of what it resolves
+	 * to (many local/dev/staging setups — including this one — point their
+	 * own domain at 127.0.0.1 or another private range). Exporter builds
+	 * `thumbnail_url`/`rsh_galeria` from `wp_get_attachment_url()`, i.e.
+	 * this exact site, so re-importing your own export — the single most
+	 * common restore case — would otherwise always fail the private/
+	 * reserved-range check below. That's not an SSRF risk: the content is
+	 * something this site already serves to any anonymous visitor.
 	 */
 	private static function is_safe_url( string $url ): bool {
 		if ( ! wp_http_validate_url( $url ) ) {
@@ -286,8 +316,32 @@ class Importer {
 			return false;
 		}
 
+		if ( self::is_same_site_host( $url ) ) {
+			return true;
+		}
+
 		$ip = filter_var( $host, FILTER_VALIDATE_IP ) ? $host : gethostbyname( $host );
 
 		return false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
+	}
+
+	/**
+	 * Host AND port must both match `home_url()` — a same-hostname URL on a
+	 * different (e.g. internal-only) port is not "this site" and must
+	 * still go through the private/reserved-range IP check.
+	 */
+	private static function is_same_site_host( string $url ): bool {
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+
+		if ( ! $host ) {
+			return false;
+		}
+
+		$home = home_url();
+
+		$host_matches = 0 === strcasecmp( $host, (string) wp_parse_url( $home, PHP_URL_HOST ) );
+		$port_matches = wp_parse_url( $url, PHP_URL_PORT ) === wp_parse_url( $home, PHP_URL_PORT );
+
+		return $host_matches && $port_matches;
 	}
 }

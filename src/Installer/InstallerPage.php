@@ -58,13 +58,30 @@ class InstallerPage {
 
 			<h2><?php esc_html_e( 'Unsplash (opcional)', 'real-state-headless' ); ?></h2>
 			<p><?php esc_html_e( 'Sin API key, el instalador crea los datos sin imágenes (modo placeholder).', 'real-state-headless' ); ?></p>
+			<?php if ( $config['hasUnsplash'] ) : ?>
+				<p class="rsh-unsplash-saved"><?php esc_html_e( 'Ya hay una API key guardada. Dejá el campo vacío para mantenerla, o pegá una nueva para reemplazarla.', 'real-state-headless' ); ?></p>
+			<?php endif; ?>
 			<form id="rsh-unsplash-form">
-				<input type="password" id="rsh-unsplash-key" placeholder="<?php esc_attr_e( 'Access Key de Unsplash', 'real-state-headless' ); ?>" />
+				<input type="password" id="rsh-unsplash-key" placeholder="<?php echo esc_attr( $config['hasUnsplash'] ? __( '•••••••••••• (guardada)', 'real-state-headless' ) : __( 'Access Key de Unsplash', 'real-state-headless' ) ); ?>" />
 				<button type="submit" class="button"><?php esc_html_e( 'Guardar', 'real-state-headless' ); ?></button>
 				<span class="rsh-unsplash-status"></span>
 			</form>
 
 			<h2><?php esc_html_e( 'Datos demo', 'real-state-headless' ); ?></h2>
+			<table class="form-table rsh-installer-counts">
+				<tr>
+					<th><label for="rsh-count-properties"><?php esc_html_e( 'Inmuebles', 'real-state-headless' ); ?></label></th>
+					<td><input type="number" id="rsh-count-properties" min="1" max="200" value="<?php echo esc_attr( (string) DemoDataFactory::PROPERTY_COUNT ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="rsh-count-agents"><?php esc_html_e( 'Agentes', 'real-state-headless' ); ?></label></th>
+					<td><input type="number" id="rsh-count-agents" min="1" max="20" value="<?php echo esc_attr( (string) DemoDataFactory::AGENT_COUNT ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="rsh-count-reviews"><?php esc_html_e( 'Reseñas', 'real-state-headless' ); ?></label></th>
+					<td><input type="number" id="rsh-count-reviews" min="1" max="200" value="<?php echo esc_attr( (string) DemoDataFactory::REVIEW_COUNT ); ?>" /></td>
+				</tr>
+			</table>
 			<p>
 				<button type="button" id="rsh-install-btn" class="button button-primary"><?php esc_html_e( 'Instalar datos demo', 'real-state-headless' ); ?></button>
 				<button type="button" id="rsh-clean-btn" class="button button-secondary"><?php esc_html_e( 'Limpiar datos demo', 'real-state-headless' ); ?></button>
@@ -88,7 +105,13 @@ class InstallerPage {
 			wp_send_json_error( array( 'message' => __( 'No autorizado.', 'real-state-headless' ) ), 403 );
 		}
 
-		wp_send_json_success( ( new BatchInstaller() )->run_next_batch() );
+		$counts = array(
+			'properties' => isset( $_POST['properties'] ) ? absint( $_POST['properties'] ) : DemoDataFactory::PROPERTY_COUNT,
+			'agents'     => isset( $_POST['agents'] ) ? absint( $_POST['agents'] ) : DemoDataFactory::AGENT_COUNT,
+			'reviews'    => isset( $_POST['reviews'] ) ? absint( $_POST['reviews'] ) : DemoDataFactory::REVIEW_COUNT,
+		);
+
+		wp_send_json_success( ( new BatchInstaller() )->run_next_batch( $counts ) );
 	}
 
 	public function ajax_clean_demo(): void {
@@ -110,8 +133,13 @@ class InstallerPage {
 
 		$key = isset( $_POST['key'] ) ? sanitize_text_field( wp_unslash( $_POST['key'] ) ) : '';
 
-		UnsplashClient::set_api_key( $key );
+		// An empty submission means "keep the existing key" (the UI tells the
+		// user to leave the field blank to do that) — never overwrite a saved
+		// key with a blank one.
+		if ( '' !== $key ) {
+			UnsplashClient::set_api_key( $key );
+		}
 
-		wp_send_json_success();
+		wp_send_json_success( array( 'hasUnsplash' => '' !== UnsplashClient::get_api_key() ) );
 	}
 }

@@ -238,9 +238,30 @@ class Importer {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 
-		$attachment_id = media_sideload_image( $url, $post_id, '', 'id' );
+		// media_sideload_image() rejects URLs that carry the image format in
+		// the query string instead of the path (Unsplash-style CDN URLs) —
+		// it can't detect a file extension and fails with "Invalid image
+		// URL". Downloading first and handing media_handle_sideload() an
+		// explicit filename sidesteps that extension detection entirely.
+		$tmp_file = download_url( $url );
 
-		return is_wp_error( $attachment_id ) ? null : (int) $attachment_id;
+		if ( is_wp_error( $tmp_file ) ) {
+			return null;
+		}
+
+		$file_array = array(
+			'name'     => 'rsh-' . md5( $url ) . '.jpg',
+			'tmp_name' => $tmp_file,
+		);
+
+		$attachment_id = media_handle_sideload( $file_array, $post_id );
+
+		if ( is_wp_error( $attachment_id ) ) {
+			wp_delete_file( $tmp_file );
+			return null;
+		}
+
+		return (int) $attachment_id;
 	}
 
 	/**

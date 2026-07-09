@@ -27,11 +27,14 @@ class BatchInstaller {
 	private const BATCH_SIZE      = 5;
 
 	/**
+	 * @param array{agents?:int,properties?:int,reviews?:int} $counts Only
+	 * used the first time a run starts — a resumed run keeps the counts
+	 * it began with, stored in the persisted state.
 	 * @return array{progress:int,processed:int,total:int,log:string[],done:bool}
 	 */
-	public function run_next_batch(): array {
-		$state = $this->get_or_init_state();
-		$tasks = $this->task_queue();
+	public function run_next_batch( array $counts = array() ): array {
+		$state = $this->get_or_init_state( $counts );
+		$tasks = $this->task_queue( $state['counts'] );
 		$slice = array_slice( $tasks, $state['processed'], self::BATCH_SIZE );
 
 		foreach ( $slice as $task ) {
@@ -55,43 +58,59 @@ class BatchInstaller {
 	}
 
 	/**
+	 * @param array{agents?:int,properties?:int,reviews?:int} $counts
 	 * @return array<string,mixed>
 	 */
-	private function get_or_init_state(): array {
+	private function get_or_init_state( array $counts ): array {
 		$state = get_transient( self::STATE_TRANSIENT );
 
-		if ( is_array( $state ) && isset( $state['total'] ) ) {
+		// The `counts` key was added in v1.0.3 — a transient from an older
+		// in-progress run (TTL 1h) won't have it. Treat that as "start over"
+		// rather than reuse a shape task_queue() can't safely consume.
+		if ( is_array( $state ) && isset( $state['total'], $state['counts'] ) ) {
 			return $state;
 		}
 
+		$resolved_counts = array(
+			'agents'     => self::clamp_count( $counts['agents'] ?? DemoDataFactory::AGENT_COUNT, 20 ),
+			'properties' => self::clamp_count( $counts['properties'] ?? DemoDataFactory::PROPERTY_COUNT, 200 ),
+			'reviews'    => self::clamp_count( $counts['reviews'] ?? DemoDataFactory::REVIEW_COUNT, 20 ),
+		);
+
 		return array(
-			'total'        => count( $this->task_queue() ),
+			'total'        => count( $this->task_queue( $resolved_counts ) ),
 			'processed'    => 0,
 			'log'          => array(),
 			'agent_ids'    => array(),
 			'property_ids' => array(),
+			'counts'       => $resolved_counts,
 		);
 	}
 
+	private static function clamp_count( int $value, int $max ): int {
+		return max( 1, min( $max, $value ) );
+	}
+
 	/**
+	 * @param array{agents:int,properties:int,reviews:int} $counts
 	 * @return array<int, array{type:string,index:int}>
 	 */
-	private function task_queue(): array {
+	private function task_queue( array $counts ): array {
 		$tasks = array();
 
-		foreach ( range( 0, DemoDataFactory::AGENT_COUNT - 1 ) as $i ) {
+		foreach ( range( 0, $counts['agents'] - 1 ) as $i ) {
 			$tasks[] = array(
 				'type'  => 'agent',
 				'index' => $i,
 			);
 		}
-		foreach ( range( 0, DemoDataFactory::PROPERTY_COUNT - 1 ) as $i ) {
+		foreach ( range( 0, $counts['properties'] - 1 ) as $i ) {
 			$tasks[] = array(
 				'type'  => 'property',
 				'index' => $i,
 			);
 		}
-		foreach ( range( 0, DemoDataFactory::REVIEW_COUNT - 1 ) as $i ) {
+		foreach ( range( 0, $counts['reviews'] - 1 ) as $i ) {
 			$tasks[] = array(
 				'type'  => 'review',
 				'index' => $i,
@@ -123,7 +142,7 @@ class BatchInstaller {
 	 */
 	private function create_agent( int $index, array &$state ): string {
 		$external_id = self::EXTERNAL_ID_PREFIX . 'agent_' . $index;
-		$fixture     = DemoDataFactory::agents()[ $index ];
+		$fixture     = DemoDataFactory::agents( $state['counts']['agents'] )[ $index ];
 
 		$existing_user = self::find_user_by_external_id( $external_id );
 
@@ -197,7 +216,7 @@ class BatchInstaller {
 	 */
 	private function create_property( int $index, array &$state ): string {
 		$external_id = self::EXTERNAL_ID_PREFIX . 'property_' . $index;
-		$fixture     = DemoDataFactory::properties()[ $index ];
+		$fixture     = DemoDataFactory::properties( $state['counts']['properties'] )[ $index ];
 
 		$existing = self::find_existing_by_external_id( Properties::POST_TYPE, $external_id );
 
@@ -255,7 +274,7 @@ class BatchInstaller {
 	 */
 	private function create_review( int $index, array &$state ): string {
 		$external_id = self::EXTERNAL_ID_PREFIX . 'review_' . $index;
-		$fixture     = DemoDataFactory::reviews()[ $index ];
+		$fixture     = DemoDataFactory::reviews( $state['counts']['reviews'] )[ $index ];
 
 		$existing = self::find_existing_by_external_id( Reviews::POST_TYPE, $external_id );
 
@@ -376,12 +395,42 @@ class BatchInstaller {
 		$ids = array();
 
 		foreach ( $urls as $url ) {
-			$attachment_id = media_sideload_image( $url, $post_id, '', 'id' );
-			if ( ! is_wp_error( $attachment_id ) ) {
-				$ids[] = (int) $attachment_id;
+			$attachment_id = self::sideload_url( $url, $post_id );
+			if ( null !== $attachment_id ) {
+				$ids[] = $attachment_id;
 			}
 		}
 
 		return $ids;
+	}
+
+	/**
+	 * `media_sideload_image()` rejects modern CDN URLs (Unsplash included)
+	 * that carry the image format in the query string instead of the URL
+	 * path (e.g. `...?fm=jpg`) — it can't detect a file extension and
+	 * fails with "Invalid image URL". Downloading first and handing
+	 * `media_handle_sideload()` an explicit filename sidesteps that
+	 * extension detection entirely.
+	 */
+	private static function sideload_url( string $url, int $post_id ): ?int {
+		$tmp_file = download_url( $url );
+
+		if ( is_wp_error( $tmp_file ) ) {
+			return null;
+		}
+
+		$file_array = array(
+			'name'     => 'rsh-' . md5( $url ) . '.jpg',
+			'tmp_name' => $tmp_file,
+		);
+
+		$attachment_id = media_handle_sideload( $file_array, $post_id );
+
+		if ( is_wp_error( $attachment_id ) ) {
+			wp_delete_file( $tmp_file );
+			return null;
+		}
+
+		return (int) $attachment_id;
 	}
 }

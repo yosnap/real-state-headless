@@ -54,11 +54,17 @@ if ( configEl ) {
 		progressWrap.hidden = false;
 		log.textContent = '';
 
+		const counts = {
+			properties: document.getElementById( 'rsh-count-properties' )?.value || '',
+			agents: document.getElementById( 'rsh-count-agents' )?.value || '',
+			reviews: document.getElementById( 'rsh-count-reviews' )?.value || '',
+		};
+
 		let done = false;
 
 		while ( ! done ) {
 			try {
-				const result = await callAjax( 'rsh_install_batch' );
+				const result = await callAjax( 'rsh_install_batch', counts );
 
 				if ( ! result.success ) {
 					log.textContent += `\n${ config.i18n.error }`;

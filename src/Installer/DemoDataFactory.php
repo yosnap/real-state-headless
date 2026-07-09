@@ -55,7 +55,7 @@ class DemoDataFactory {
 		array(
 			'slug'     => 'solar',
 			'label'    => 'Solar',
-			'unsplash' => 'empty land plot',
+			'unsplash' => 'land for sale',
 		),
 		array(
 			'slug'     => 'edificio',
@@ -80,10 +80,10 @@ class DemoDataFactory {
 	/**
 	 * @return array<int, array{name:string,bio:string,unsplash_query:string}>
 	 */
-	public static function agents(): array {
+	public static function agents( int $count = self::AGENT_COUNT ): array {
 		$agents = array();
 
-		for ( $i = 0; $i < self::AGENT_COUNT; $i++ ) {
+		for ( $i = 0; $i < $count; $i++ ) {
 			$first = self::FIRST_NAMES[ $i % count( self::FIRST_NAMES ) ];
 			$last  = self::LAST_NAMES[ ( $i + 1 ) % count( self::LAST_NAMES ) ];
 
@@ -100,10 +100,10 @@ class DemoDataFactory {
 	/**
 	 * @return array<int, array<string,mixed>>
 	 */
-	public static function properties(): array {
+	public static function properties( int $count = self::PROPERTY_COUNT ): array {
 		$properties = array();
 
-		for ( $i = 0; $i < self::PROPERTY_COUNT; $i++ ) {
+		for ( $i = 0; $i < $count; $i++ ) {
 			$location  = self::LOCATIONS[ $i % count( self::LOCATIONS ) ];
 			$type      = self::PROPERTY_TYPES[ $i % count( self::PROPERTY_TYPES ) ];
 			$operation = self::OPERATIONS[ $i % count( self::OPERATIONS ) ];
@@ -142,7 +142,7 @@ class DemoDataFactory {
 	/**
 	 * @return array<int, array{author:string,message:string,rating:int}>
 	 */
-	public static function reviews(): array {
+	public static function reviews( int $count = self::REVIEW_COUNT ): array {
 		$messages = array(
 			'Excelente atención de principio a fin, muy recomendable.',
 			'El proceso fue rápido y transparente. Muy conformes con el resultado.',
@@ -153,7 +153,7 @@ class DemoDataFactory {
 
 		$reviews = array();
 
-		for ( $i = 0; $i < self::REVIEW_COUNT; $i++ ) {
+		for ( $i = 0; $i < $count; $i++ ) {
 			$first = self::FIRST_NAMES[ ( $i + 2 ) % count( self::FIRST_NAMES ) ];
 			$last  = self::LAST_NAMES[ $i % count( self::LAST_NAMES ) ];
 

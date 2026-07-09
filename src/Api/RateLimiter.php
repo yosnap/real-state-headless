@@ -14,12 +14,12 @@ defined( 'ABSPATH' ) || exit;
 
 class RateLimiter {
 
-	private const QUOTAS             = array(
+	public const QUOTAS             = array(
 		'test' => 100,
 		'live' => 1000,
 	);
-	private const ANONYMOUS_LIMIT    = 60;
-	private const ANONYMOUS_WINDOW   = MINUTE_IN_SECONDS;
+	public const ANONYMOUS_LIMIT    = 60;
+	private const ANONYMOUS_WINDOW  = MINUTE_IN_SECONDS;
 
 	/** @var array{limit:int,remaining:int,reset:int}|null */
 	private static ?array $last_state = null;

@@ -60,6 +60,43 @@ class KeyManager {
 	}
 
 	/**
+	 * Permanently removes a key row — but ONLY if it's already revoked.
+	 * The `revoked => 1` condition is enforced here, in the WHERE clause
+	 * itself, not just by the admin AJAX handler that's the only caller
+	 * today: a working key must go through revoke() first and can never
+	 * vanish without that explicit deactivation step, regardless of what
+	 * calls this method in the future (cron, WP-CLI, another endpoint...).
+	 */
+	public function delete( int $id ): bool {
+		global $wpdb;
+
+		$deleted = $wpdb->delete(
+			KeyTable::table_name(),
+			array(
+				'id'      => $id,
+				'revoked' => 1,
+			),
+			array( '%d', '%d' )
+		);
+
+		return $deleted > 0;
+	}
+
+	public function find( int $id ): ?array {
+		global $wpdb;
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT id, revoked FROM ' . KeyTable::table_name() . ' WHERE id = %d',
+				$id
+			),
+			ARRAY_A
+		);
+
+		return $row ? array( 'id' => (int) $row['id'], 'revoked' => (bool) (int) $row['revoked'] ) : null;
+	}
+
+	/**
 	 * @return array<int, array<string,mixed>>
 	 */
 	public function list(): array {
@@ -73,6 +110,13 @@ class KeyManager {
 
 		return array_map(
 			static function ( array $row ): array {
+				// $wpdb::get_results() returns every column as a string —
+				// left as-is, 'revoked' => '0' is truthy in JS, so every
+				// key rendered as "revoked" in the admin UI regardless of
+				// its actual state. Cast to real types before this leaves PHP.
+				$row['id']          = (int) $row['id'];
+				$row['user_id']     = (int) $row['user_id'];
+				$row['revoked']     = (bool) (int) $row['revoked'];
 				$row['permissions'] = json_decode( $row['permissions'], true ) ?: array();
 				return $row;
 			},

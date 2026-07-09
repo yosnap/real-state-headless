@@ -8,6 +8,7 @@ const root = document.getElementById( 'rsh-api-keys-root' );
 if ( configEl && root ) {
 	const config = JSON.parse( configEl.textContent );
 	let keys = config.keys || [];
+	let lastGeneratedKey = null;
 
 	async function callAjax( action, payload ) {
 		const body = new URLSearchParams();
@@ -26,6 +27,47 @@ if ( configEl && root ) {
 		} );
 
 		return response.json();
+	}
+
+	function renderGeneratedKeyBox() {
+		if ( ! lastGeneratedKey ) {
+			return null;
+		}
+
+		const box = document.createElement( 'div' );
+		box.className = 'notice notice-success rsh-generated-key-box';
+		box.innerHTML = `
+			<p>${ config.i18n.copySecret }</p>
+			<p style="display:flex;gap:8px;align-items:center;">
+				<input type="text" class="rsh-generated-key-input" readonly style="font-family:monospace;flex:1;" />
+				<button type="button" class="button rsh-copy-key-btn">${ config.i18n.copy }</button>
+				<button type="button" class="button rsh-dismiss-key-btn">${ config.i18n.dismiss }</button>
+			</p>
+		`;
+
+		const input = box.querySelector( '.rsh-generated-key-input' );
+		input.value = lastGeneratedKey;
+		input.addEventListener( 'click', () => input.select() );
+
+		box.querySelector( '.rsh-dismiss-key-btn' ).addEventListener( 'click', () => {
+			lastGeneratedKey = null;
+			render();
+		} );
+
+		const copyBtn = box.querySelector( '.rsh-copy-key-btn' );
+		copyBtn.addEventListener( 'click', async () => {
+			try {
+				await navigator.clipboard.writeText( lastGeneratedKey );
+				copyBtn.textContent = config.i18n.copied;
+				setTimeout( () => {
+					copyBtn.textContent = config.i18n.copy;
+				}, 2000 );
+			} catch ( error ) {
+				input.select();
+			}
+		} );
+
+		return box;
 	}
 
 	function renderTable() {
@@ -71,6 +113,7 @@ if ( configEl && root ) {
 			} );
 
 			const actionsCell = document.createElement( 'td' );
+
 			if ( ! key.revoked ) {
 				const revokeBtn = document.createElement( 'button' );
 				revokeBtn.type = 'button';
@@ -78,7 +121,15 @@ if ( configEl && root ) {
 				revokeBtn.textContent = 'Revocar';
 				revokeBtn.addEventListener( 'click', () => onRevoke( key.id ) );
 				actionsCell.appendChild( revokeBtn );
+			} else {
+				const deleteBtn = document.createElement( 'button' );
+				deleteBtn.type = 'button';
+				deleteBtn.className = 'button-link-delete';
+				deleteBtn.textContent = 'Eliminar';
+				deleteBtn.addEventListener( 'click', () => onDelete( key.id ) );
+				actionsCell.appendChild( deleteBtn );
 			}
+
 			row.appendChild( actionsCell );
 
 			tbody.appendChild( row );
@@ -102,18 +153,17 @@ if ( configEl && root ) {
 					</td>
 				</tr>
 				<tr>
-					<th>Permisos</th>
+					<th>Ubicación precisa</th>
 					<td>
 						<label>
 							<input type="checkbox" name="reveal_precise_location" />
-							Revelar ubicación precisa (lat/lng)
+							Esta key puede ver <code>lat</code>/<code>lng</code> exactos en <code>/properties</code>. Sin marcar, esos dos campos se omiten de la respuesta.
 						</label>
 					</td>
 				</tr>
 			</table>
 			<p><button type="submit" class="button button-primary">Generar key</button></p>
 			<p class="rsh-key-error" role="alert"></p>
-			<p class="rsh-key-secret" role="status"></p>
 		`;
 
 		form.addEventListener( 'submit', onSubmit );
@@ -126,9 +176,7 @@ if ( configEl && root ) {
 
 		const form = event.target;
 		const errorEl = form.querySelector( '.rsh-key-error' );
-		const secretEl = form.querySelector( '.rsh-key-secret' );
 		errorEl.textContent = '';
-		secretEl.textContent = '';
 
 		try {
 			const result = await callAjax( 'rsh_create_api_key', {
@@ -142,8 +190,8 @@ if ( configEl && root ) {
 			}
 
 			keys = result.data.keys;
-			secretEl.textContent = `${ config.i18n.copySecret } ${ result.data.key }`;
-			render( secretEl.textContent );
+			lastGeneratedKey = result.data.key;
+			render();
 		} catch ( error ) {
 			errorEl.textContent = config.i18n.genericError;
 		}
@@ -159,6 +207,7 @@ if ( configEl && root ) {
 
 			if ( result.success ) {
 				keys = result.data.keys;
+				lastGeneratedKey = null;
 				render();
 			}
 		} catch ( error ) {
@@ -166,14 +215,34 @@ if ( configEl && root ) {
 		}
 	}
 
-	function render( secretMessage ) {
+	async function onDelete( id ) {
+		if ( ! window.confirm( config.i18n.confirmDelete ) ) {
+			return;
+		}
+
+		try {
+			const result = await callAjax( 'rsh_delete_api_key', { id } );
+
+			if ( result.success ) {
+				keys = result.data.keys;
+				lastGeneratedKey = null;
+				render();
+			}
+		} catch ( error ) {
+			window.alert( config.i18n.genericError );
+		}
+	}
+
+	function render() {
 		root.innerHTML = '';
+
+		const generatedBox = renderGeneratedKeyBox();
+		if ( generatedBox ) {
+			root.appendChild( generatedBox );
+		}
+
 		root.appendChild( renderTable() );
 		root.appendChild( renderForm() );
-
-		if ( secretMessage ) {
-			root.querySelector( '.rsh-key-secret' ).textContent = secretMessage;
-		}
 	}
 
 	render();

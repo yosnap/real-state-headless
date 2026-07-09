@@ -17,6 +17,43 @@ class Reviews {
 	public function register(): void {
 		add_action( 'init', array( $this, 'register_post_type' ) );
 		add_action( 'init', array( $this, 'register_rating_meta' ) );
+		add_filter( 'manage_' . self::POST_TYPE . '_posts_columns', array( $this, 'admin_columns' ) );
+		add_action( 'manage_' . self::POST_TYPE . '_posts_custom_column', array( $this, 'render_admin_column' ), 10, 2 );
+	}
+
+	/**
+	 * @param array<string,string> $columns
+	 * @return array<string,string>
+	 */
+	public function admin_columns( array $columns ): array {
+		$with_rating = array();
+
+		foreach ( $columns as $key => $label ) {
+			$with_rating[ $key ] = $label;
+
+			if ( 'title' === $key ) {
+				$with_rating['rsh_rating'] = __( 'Calificación', 'real-state-headless' );
+			}
+		}
+
+		return $with_rating;
+	}
+
+	public function render_admin_column( string $column, int $post_id ): void {
+		if ( 'rsh_rating' !== $column ) {
+			return;
+		}
+
+		$rating = max( 0, min( 5, (int) get_post_meta( $post_id, 'rsh_rating', true ) ) );
+
+		printf( '<span aria-label="%s">', esc_attr( sprintf( /* translators: %d: rating out of 5 */ __( '%d de 5 estrellas', 'real-state-headless' ), $rating ) ) );
+		for ( $i = 1; $i <= 5; $i++ ) {
+			printf(
+				'<span class="dashicons %s" style="color:#e1a948;font-size:18px;width:18px;height:18px;"></span>',
+				$i <= $rating ? 'dashicons-star-filled' : 'dashicons-star-empty'
+			);
+		}
+		echo '</span>';
 	}
 
 	public function register_rating_meta(): void {

@@ -3,7 +3,7 @@
  * Plugin Name:       Real State Headless
  * Plugin URI:        https://sn4p.dev
  * Description:       CMS headless inmobiliario en WP puro (sin ACF ni terceros): CPTs, campos dinámicos, API REST con keys/OpenAPI, leads, instalador demo y backup.
- * Version:           1.0.4
+ * Version:           1.0.5
  * Requires at least: 6.5
  * Requires PHP:      8.0
  * Author:            sn4p.dev
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'RSH_VERSION', '1.0.4' );
+define( 'RSH_VERSION', '1.0.5' );
 define( 'RSH_FILE', __FILE__ );
 define( 'RSH_PATH', plugin_dir_path( __FILE__ ) );
 define( 'RSH_URL', plugin_dir_url( __FILE__ ) );

@@ -112,16 +112,14 @@ class Exporter {
 	 * @return array<string, array<int, string[]>>
 	 */
 	private function export_taxonomies( int $post_id, string $post_type ): array {
-		$taxonomies = wp_list_filter(
-			get_object_taxonomies( $post_type, 'objects' ),
-			array( 'name' => array( 'rsh_operation', 'rsh_property_type', 'rsh_location' ) ),
-			'OR'
-		);
-
 		$result = array();
 
-		foreach ( array_keys( $taxonomies ) as $taxonomy ) {
-			if ( ! in_array( $taxonomy, array( 'rsh_operation', 'rsh_property_type', 'rsh_location' ), true ) ) {
+		// wp_list_filter()'s 'name' comparison is per-key equality, not "is
+		// name IN this array" — it can never match against an array value,
+		// so filtering get_object_taxonomies() that way always yields an
+		// empty set. Just check the fixed list of taxonomies directly.
+		foreach ( array( 'rsh_operation', 'rsh_property_type', 'rsh_location' ) as $taxonomy ) {
+			if ( ! is_object_in_taxonomy( $post_type, $taxonomy ) ) {
 				continue;
 			}
 

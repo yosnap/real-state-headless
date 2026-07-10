@@ -38,7 +38,7 @@ class Router {
 				'callback'            => array( $properties, 'show' ),
 				'permission_callback' => '__return_true',
 				'args'                => array(
-					'id' => array( 'validate_callback' => 'is_numeric' ),
+					'id' => array( 'validate_callback' => array( self::class, 'validate_numeric_id' ) ),
 				),
 			)
 		);
@@ -61,7 +61,7 @@ class Router {
 				'callback'            => array( $agents, 'show' ),
 				'permission_callback' => '__return_true',
 				'args'                => array(
-					'id' => array( 'validate_callback' => 'is_numeric' ),
+					'id' => array( 'validate_callback' => array( self::class, 'validate_numeric_id' ) ),
 				),
 			)
 		);
@@ -96,5 +96,16 @@ class Router {
 				'permission_callback' => '__return_true',
 			)
 		);
+	}
+
+	/**
+	 * WP calls `validate_callback` as `($value, $request, $param)` — three
+	 * args. A raw built-in function name like `'is_numeric'` fatals with
+	 * `ArgumentCountError` under PHP 8+ (internal functions enforce their
+	 * exact arity, unlike user-defined callables which silently ignore
+	 * extra arguments). Wrapping it in a real method fixes that.
+	 */
+	public static function validate_numeric_id( $value ): bool {
+		return is_numeric( $value );
 	}
 }

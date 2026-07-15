@@ -8,6 +8,7 @@
 namespace RealStateHeadless\Api;
 
 use RealStateHeadless\PostTypes\Agents;
+use RealStateHeadless\Agents\ProfileFields;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -61,6 +62,9 @@ class AgentsController {
 			'title'     => get_the_title( $post_id ),
 			'bio'       => get_the_excerpt( $post_id ),
 			'thumbnail' => get_the_post_thumbnail_url( $post_id, 'medium' ) ?: null,
+			'phone'     => get_post_meta( $post_id, ProfileFields::META_PHONE, true ) ?: null,
+			'email'     => get_post_meta( $post_id, ProfileFields::META_EMAIL, true ) ?: null,
+			'whatsapp'  => get_post_meta( $post_id, ProfileFields::META_WHATSAPP, true ) ?: null,
 		);
 	}
 }

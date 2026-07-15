@@ -11,6 +11,8 @@ use RealStateHeadless\PostTypes\Properties;
 use RealStateHeadless\Taxonomies\Registrar;
 use RealStateHeadless\Fields\PredefinedFields;
 use RealStateHeadless\Fields\CustomFieldsBuilder;
+use RealStateHeadless\Agents\Assignment;
+use RealStateHeadless\Agents\ProfileFields;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -66,7 +68,32 @@ class PropertiesController {
 				'location'  => wp_get_post_terms( $post_id, Registrar::LOCATION, array( 'fields' => 'slugs' ) ),
 			),
 			'meta'       => FieldFilter::apply( self::build_meta( $post_id ), $key ),
+			'agents'     => self::serialize_agents( $post_id ),
 		);
+	}
+
+	/**
+	 * Resolves the property's "Agentes responsables" (WP_User IDs from
+	 * `Assignment::META_IDS`, never exposed directly in REST) into the
+	 * full public `rsh_agent` profile linked to each user, if any.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function serialize_agents( int $post_id ): array {
+		$user_ids = get_post_meta( $post_id, Assignment::META_IDS, true );
+		$user_ids = is_array( $user_ids ) ? array_map( 'absint', $user_ids ) : array();
+
+		$agents = array();
+
+		foreach ( $user_ids as $user_id ) {
+			$agent_post_id = ProfileFields::find_post_id_by_user( $user_id );
+
+			if ( null !== $agent_post_id ) {
+				$agents[] = AgentsController::serialize( $agent_post_id );
+			}
+		}
+
+		return $agents;
 	}
 
 	/**

@@ -18,6 +18,7 @@ use RealStateHeadless\Fields\MetaBoxRenderer;
 use RealStateHeadless\Fields\CustomFieldsBuilder;
 use RealStateHeadless\Agents\Assignment;
 use RealStateHeadless\Agents\Panel;
+use RealStateHeadless\Agents\ProfileFields;
 use RealStateHeadless\Leads\LeadPostType;
 use RealStateHeadless\Leads\LeadForm;
 use RealStateHeadless\Leads\LeadHandler;
@@ -66,6 +67,7 @@ class Plugin {
 
 		( new Assignment() )->register();
 		( new Panel() )->register();
+		( new ProfileFields() )->register();
 
 		( new LeadPostType() )->register();
 		( new LeadForm() )->register();

@@ -69,6 +69,18 @@ class OpenApiGenerator {
 								'type'     => 'string',
 								'nullable' => true,
 							),
+							'phone'     => array(
+								'type'     => 'string',
+								'nullable' => true,
+							),
+							'email'     => array(
+								'type'     => 'string',
+								'nullable' => true,
+							),
+							'whatsapp'  => array(
+								'type'     => 'string',
+								'nullable' => true,
+							),
 						),
 					),
 					'Review'   => array(
@@ -226,6 +238,10 @@ class OpenApiGenerator {
 						'items' => array( 'type' => 'string' ),
 					),
 				),
+			),
+			'agents'     => array(
+				'type'  => 'array',
+				'items' => array( '$ref' => '#/components/schemas/Agent' ),
 			),
 		);
 
